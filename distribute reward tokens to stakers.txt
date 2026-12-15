@@ -1,0 +1,78 @@
+**Practical 28. Write a Solidity program to distribute reward tokens to stakers over time.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+contract FarmingDistribution {
+    using SafeERC20 for IERC20;
+    IERC20 public stakingToken;
+    IERC20 public rewardToken;
+    uint256 public rewardRate = 1e16;
+    mapping(address => uint256) public staked;
+    mapping(address => uint256) public lastTime;
+    mapping(address => uint256) public rewards;
+    constructor(address stakeAddress, address rewardAddress) {
+        stakingToken = IERC20(stakeAddress);
+        rewardToken = IERC20(rewardAddress);
+    }
+    function updateReward() internal {
+        if (lastTime[msg.sender] != 0) {
+            rewards[msg.sender] +=
+                staked[msg.sender] *
+                (block.timestamp - lastTime[msg.sender]) *
+                rewardRate / 1e18;
+        }
+        lastTime[msg.sender] = block.timestamp;
+    }
+    function stake(uint256 amount) public {
+        require(amount > 0, "Invalid amount");
+        updateReward();
+        stakingToken.safeTransferFrom(
+            msg.sender, address(this), amount
+        );
+        staked[msg.sender] += amount;
+    }
+    function claimReward() public {
+        updateReward();
+        uint256 reward = rewards[msg.sender];
+        require(reward > 0, "No reward");
+        rewards[msg.sender] = 0;
+        rewardToken.safeTransfer(msg.sender, reward);
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs two tokens, so deploy Practical 1 (MyToken) twice. Deploy fresh ones so the numbers below match.
+
+1. Select Contract **MyToken** and click **Deploy**. This is the **stake token**. Copy its address and note it down.
+2. Click **Deploy** again. This is the **reward token**. Copy its address and note it down.
+3. Select Contract **FarmingDistribution**.
+4. In the box next to **Deploy**, paste the stake token address, a comma, then the reward token address: `stakeAddress,rewardAddress`.
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **FARMINGDISTRIBUTION**.
+7. Click the copy icon next to **FARMINGDISTRIBUTION** to copy its address.
+
+Remix shows the newest contract on top, so use the addresses you noted to know which MYTOKEN is which.
+
+## Check output
+
+1. Click **stakingToken**. Output: the stake token address.
+2. Click **rewardToken**. Output: the reward token address.
+3. Click **rewardRate**. Output: `10000000000000000`.
+4. In the **reward token** (MYTOKEN), open **transfer**. Paste the FarmingDistribution address as `to` and type `500000000000000000000` (500 tokens) as `amount`. Click **transact**. This funds the rewards. A green tick shows.
+5. In the **stake token** (MYTOKEN), open **approve**. Paste the FarmingDistribution address as `spender` and type `100000000000000000000` (100 tokens) as `amount`. Click **transact**. A green tick shows.
+6. In **FARMINGDISTRIBUTION**, open **stake**. Type `100000000000000000000` and click **transact**. A green tick shows.
+7. Paste your Account 1 address in **staked** and click it. Output: `100000000000000000000`.
+8. Wait about 30 seconds.
+9. Click **claimReward**. A green tick shows.
+10. In the **reward token**, paste your Account 1 address in **balanceOf** and click it. Output: a number near `530000000000000000000`. You had 500 left after funding, plus about 30 reward tokens. It will not be exact, because it depends on the real seconds that passed.
+11. Paste your Account 1 address in **rewards** and click it. Output: `0`. The reward was paid out and reset.
+12. Click **claimReward** straight away again. The terminal shows a red cross with `No reward` or a very small payout, because almost no time has passed. If you click it too fast it will fail, so wait a few seconds first.
+
+With 100 tokens staked, the reward is about 1 token per second. The formula is staked x seconds x rewardRate / 1e18.
+
+This is the same reward idea as Practical 27, plus the real payout.

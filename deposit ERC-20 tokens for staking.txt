@@ -1,0 +1,45 @@
+**Practical 10. Write a Solidity program to allow users to deposit ERC-20 tokens for staking.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+contract TokenDeposit {
+    using SafeERC20 for IERC20;
+    IERC20 public token;
+    mapping(address => uint256) public deposits;
+    constructor(address tokenAddress) {
+        token = IERC20(tokenAddress);
+    }
+    function deposit(uint256 amount) public {
+        require(amount > 0, "Invalid amount");
+        token.safeTransferFrom(msg.sender, address(this), amount);
+        deposits[msg.sender] += amount;
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs a token, so deploy Practical 1 (MyToken) first. If MyToken is already deployed from Practical 9, you can reuse it.
+
+1. Deploy **MyToken** (Practical 1) on Remix VM.
+2. Under **Deployed Contracts**, click the copy icon next to **MYTOKEN** to copy its address.
+3. Select Contract **TokenDeposit**.
+4. Paste the token address in the box next to **Deploy**.
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **TOKENDEPOSIT**.
+7. Click the copy icon next to **TOKENDEPOSIT** to copy its address.
+
+## Check output
+
+1. Click **token**. Output: the MyToken address.
+2. In **MYTOKEN**, open **approve**. Paste the TokenDeposit address as `spender` and type `100000000000000000000` (100 tokens) as `amount`. Click **transact**. A green tick shows.
+3. In **TOKENDEPOSIT**, open **deposit**. Type `100000000000000000000` and click **transact**. A green tick shows.
+4. Paste your Account 1 address in **deposits** and click it. Output: `100000000000000000000`.
+5. In **MYTOKEN**, paste your Account 1 address in **balanceOf** and click it. Output: `900000000000000000000`.
+6. In **MYTOKEN**, paste the TokenDeposit address in **balanceOf** and click it. Output: `100000000000000000000`.
+7. In **deposit**, type `0` and click **transact**. The terminal shows a red cross with `Invalid amount`. This shows the check works.
+
+If you reused an old MyToken that you already staked from, your balance will be lower than `900000000000000000000`. Deploy a fresh MyToken to get the exact numbers above.

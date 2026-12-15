@@ -1,0 +1,55 @@
+**Practical 31. Write a Solidity program to allow users to withdraw their staked NFTs.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC721/IERC721.sol";
+import "@openzeppelin/contracts/token/ERC721/utils/ERC721Holder.sol";
+import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+contract WithdrawNFT is ERC721Holder, ReentrancyGuard {
+    IERC721 public nft;
+    mapping(uint256 => address) public staker;
+    constructor(address nftAddress) {
+        nft = IERC721(nftAddress);
+    }
+    function stake(uint256 tokenId) public nonReentrant {
+        require(nft.ownerOf(tokenId) == msg.sender, "Not owner");
+        require(staker[tokenId] == address(0), "Already staked");
+        staker[tokenId] = msg.sender;
+        nft.safeTransferFrom(msg.sender, address(this), tokenId);
+    }
+    function withdraw(uint256 tokenId) public nonReentrant {
+        require(staker[tokenId] == msg.sender, "Not staker");
+        delete staker[tokenId];
+        nft.safeTransferFrom(address(this), msg.sender, tokenId);
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs an NFT, so deploy Practical 5 (MyNFT) first.
+
+1. Deploy **MyNFT** (Practical 5) on Remix VM. Deploy a fresh one so the numbers below match.
+2. Under **Deployed Contracts**, expand **MYNFT** and click **mintNFT**. A green tick shows. You now own token ID `0`.
+3. Click the copy icon next to **MYNFT** to copy its address.
+4. Select Contract **WithdrawNFT**.
+5. Paste the NFT address in the box next to **Deploy**.
+6. Click **Deploy**. A green tick shows in the terminal.
+7. Under **Deployed Contracts**, expand **WITHDRAWNFT**.
+8. Click the copy icon next to **WITHDRAWNFT** to copy its address.
+
+## Check output
+
+1. Click **nft**. Output: the MyNFT address.
+2. In **MYNFT**, open **approve**. Paste the WithdrawNFT address as `to` and type `0` as `tokenId`. Click **transact**. A green tick shows.
+3. In **WITHDRAWNFT**, open **stake**. Type `0` and click **transact**. A green tick shows.
+4. In **staker**, type `0` and click it. Output: your Account 1 address.
+5. In **MYNFT**, open **ownerOf**, type `0` and click it. Output: the WithdrawNFT address.
+6. In **WITHDRAWNFT**, open **withdraw**. Type `0` and click **transact**. A green tick shows.
+7. In **staker**, type `0` and click it. Output: `0x0000000000000000000000000000000000000000`. The record is cleared.
+8. In **MYNFT**, open **ownerOf**, type `0` and click it. Output: your Account 1 address. The NFT is back with you.
+9. In **MYNFT**, paste your Account 1 address in **balanceOf** and click it. Output: `1`.
+10. In **withdraw**, type `0` again and click **transact**. The terminal shows a red cross with `Not staker`. This shows the check works, because the NFT is no longer staked.
+
+To test that only the original staker can withdraw, stake the NFT again, switch to **Account 2** in the Account dropdown, and click **withdraw** with `0`. The terminal shows a red cross with `Not staker`.

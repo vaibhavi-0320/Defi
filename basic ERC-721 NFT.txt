@@ -1,0 +1,28 @@
+Practical 5. Write a Solidity program to create a basic ERC-721 NFT smart contract.
+
+solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+contract MyNFT is ERC721 {
+    uint256 public nextTokenId;
+    constructor() ERC721("MyNFT", "MNFT") {}
+    function mintNFT() public {
+        uint256 id = nextTokenId++;
+        _safeMint(msg.sender, id);
+    }
+}
+Steps to deploy
+Click the Deploy & Run Transactions icon.
+Set Environment to Remix VM.
+Select Contract MyNFT.
+Click Deploy. A green tick shows in the terminal.
+Under Deployed Contracts, expand MYNFT.
+Check output
+Click name. Output: MyNFT.
+Click symbol. Output: MNFT.
+Click nextTokenId. Output: 0.
+Click mintNFT. A green tick shows in the terminal.
+Click nextTokenId again. Output: 1.
+In ownerOf, type 0 and click it. Output: your account address.
+Paste your address in balanceOf and click it. Output: 1.

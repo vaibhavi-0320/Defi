@@ -1,0 +1,36 @@
+Practical 4. Write a Solidity program to create an ERC-20 token with minting and burning functionality.
+
+solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+contract CompleteToken is ERC20 {
+    address public owner;
+    constructor() ERC20("CompleteToken", "CTK") {
+        owner = msg.sender;
+        _mint(msg.sender, 1000 * 10 ** decimals());
+    }
+    function mint(address to, uint256 amount) public {
+        require(msg.sender == owner, "Only owner");
+        _mint(to, amount);
+    }
+    function burn(uint256 amount) public {
+        _burn(msg.sender, amount);
+    }
+}
+Steps to deploy
+Click the Deploy & Run Transactions icon.
+Set Environment to Remix VM.
+Select Contract CompleteToken.
+Click Deploy. A green tick shows in the terminal.
+Under Deployed Contracts, expand COMPLETETOKEN.
+Check output
+Click name. Output: CompleteToken.
+Click symbol. Output: CTK.
+Click owner. Output: your account address.
+Click totalSupply. Output: 1000000000000000000000.
+In mint, paste your address as to and type 500000000000000000000 (500 tokens) as amount. Click transact. A green tick shows.
+Click totalSupply again. Output: 1500000000000000000000.
+In burn, type 100000000000000000000 (100 tokens) and click transact. A green tick shows.
+Click totalSupply again. Output: 1400000000000000000000.
+Paste your address in balanceOf and click it. Output: 1400000000000000000000.

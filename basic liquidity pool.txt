@@ -1,0 +1,52 @@
+**Practical 21. Write a Solidity program to create a basic liquidity pool smart contract.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+contract BasicLiquidityPool {
+    IERC20 public tokenA;
+    IERC20 public tokenB;
+    constructor(address a, address b) {
+        require(a != b, "Same token");
+        tokenA = IERC20(a);
+        tokenB = IERC20(b);
+    }
+    function getReserves()
+        public view returns (uint256, uint256)
+    {
+        return (
+            tokenA.balanceOf(address(this)),
+            tokenB.balanceOf(address(this))
+        );
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs two tokens, so deploy Practical 1 (MyToken) twice.
+
+1. Select Contract **MyToken** and click **Deploy**. This is **Token A**. Copy its address and note it down.
+2. Click **Deploy** again. This is **Token B**. Copy its address and note it down.
+3. Select Contract **BasicLiquidityPool**.
+4. In the box next to **Deploy**, paste the Token A address, a comma, then the Token B address: `tokenAAddress,tokenBAddress`.
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **BASICLIQUIDITYPOOL**.
+7. Click the copy icon next to **BASICLIQUIDITYPOOL** to copy its address.
+
+Remix shows the newest contract on top, so use the addresses you noted to know which MYTOKEN is which.
+
+## Check output
+
+1. Click **tokenA**. Output: the Token A address.
+2. Click **tokenB**. Output: the Token B address.
+3. Click **getReserves**. Output: `0: uint256: 0` and `1: uint256: 0`. The pool is empty.
+4. In **Token A** (MYTOKEN), open **transfer**. Paste the pool address as `to` and type `100000000000000000000` (100 tokens) as `amount`. Click **transact**. A green tick shows.
+5. In **Token B** (MYTOKEN), open **transfer**. Paste the pool address as `to` and type `200000000000000000000` (200 tokens) as `amount`. Click **transact**. A green tick shows.
+6. In **BASICLIQUIDITYPOOL**, click **getReserves** again. Output: `0: uint256: 100000000000000000000` and `1: uint256: 200000000000000000000`.
+
+This contract has no add liquidity function, so sending tokens straight to the pool address is how you fill it. Practical 22 adds that function.
+
+To test the check, deploy **BasicLiquidityPool** again with the Token A address in both boxes. The terminal shows a red cross with `Same token`.
+

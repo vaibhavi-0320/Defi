@@ -1,0 +1,49 @@
+**Practical 30. Write a Solidity program to allow users to stake their NFTs.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC721/IERC721.sol";
+import "@openzeppelin/contracts/token/ERC721/utils/ERC721Holder.sol";
+import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+contract StakeNFT is ERC721Holder, ReentrancyGuard {
+    IERC721 public nft;
+    mapping(uint256 => bool) public isStaked;
+    constructor(address nftAddress) {
+        nft = IERC721(nftAddress);
+    }
+    function stake(uint256 tokenId) public nonReentrant {
+        require(nft.ownerOf(tokenId) == msg.sender, "Not NFT owner");
+        require(!isStaked[tokenId], "Already staked");
+        isStaked[tokenId] = true;
+        nft.safeTransferFrom(msg.sender, address(this), tokenId);
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs an NFT, so deploy Practical 5 (MyNFT) first.
+
+1. Deploy **MyNFT** (Practical 5) on Remix VM. Deploy a fresh one so the numbers below match.
+2. Under **Deployed Contracts**, expand **MYNFT** and click **mintNFT**. A green tick shows. You now own token ID `0`.
+3. Click the copy icon next to **MYNFT** to copy its address.
+4. Select Contract **StakeNFT**.
+5. Paste the NFT address in the box next to **Deploy**.
+6. Click **Deploy**. A green tick shows in the terminal.
+7. Under **Deployed Contracts**, expand **STAKENFT**.
+8. Click the copy icon next to **STAKENFT** to copy its address.
+
+## Check output
+
+1. Click **nft**. Output: the MyNFT address.
+2. In **isStaked**, type `0` and click it. Output: `false`.
+3. In **MYNFT**, open **approve**. Paste the StakeNFT address as `to` and type `0` as `tokenId`. Click **transact**. A green tick shows.
+4. In **STAKENFT**, open **stake**. Type `0` and click **transact**. A green tick shows.
+5. In **isStaked**, type `0` and click it. Output: `true`.
+6. In **MYNFT**, open **ownerOf**, type `0` and click it. Output: the StakeNFT address. The NFT is now held by the contract.
+7. In **MYNFT**, paste your Account 1 address in **balanceOf** and click it. Output: `0`.
+8. In **MYNFT**, paste the StakeNFT address in **balanceOf** and click it. Output: `1`.
+9. In **stake**, type `0` again and click **transact**. The terminal shows a red cross with `Not NFT owner`. This shows the check works, because you no longer own the NFT.
+
+This is the same idea as Practical 29. The difference is that this one uses `isStaked` (true or false) instead of `staker` (the owner's address).

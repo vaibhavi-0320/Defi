@@ -1,0 +1,67 @@
+**Practical 27. Write a Solidity program to calculate rewards for users in a yield farming contract.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+contract FarmingReward {
+    using SafeERC20 for IERC20;
+    IERC20 public token;
+    uint256 public rewardRate = 1e16;
+    mapping(address => uint256) public deposits;
+    mapping(address => uint256) public lastTime;
+    mapping(address => uint256) public rewards;
+    constructor(address tokenAddress) {
+        token = IERC20(tokenAddress);
+    }
+    function deposit(uint256 amount) public {
+        require(amount > 0, "Invalid amount");
+        updateReward();
+        token.safeTransferFrom(msg.sender, address(this), amount);
+        deposits[msg.sender] += amount;
+    }
+    function updateReward() internal {
+        if (lastTime[msg.sender] != 0) {
+            rewards[msg.sender] +=
+                deposits[msg.sender] *
+                (block.timestamp - lastTime[msg.sender]) *
+                rewardRate / 1e18;
+        }
+        lastTime[msg.sender] = block.timestamp;
+    }
+    function calculateReward() public returns (uint256) {
+        updateReward();
+        return rewards[msg.sender];
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs a token, so deploy Practical 1 (MyToken) first.
+
+1. Deploy **MyToken** (Practical 1) on Remix VM. Deploy a fresh one so the numbers below match.
+2. Under **Deployed Contracts**, click the copy icon next to **MYTOKEN** to copy its address.
+3. Select Contract **FarmingReward**.
+4. Paste the token address in the box next to **Deploy**.
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **FARMINGREWARD**.
+7. Click the copy icon next to **FARMINGREWARD** to copy its address.
+
+## Check output
+
+1. Click **token**. Output: the MyToken address.
+2. Click **rewardRate**. Output: `10000000000000000`.
+3. In **MYTOKEN**, open **approve**. Paste the FarmingReward address as `spender` and type `100000000000000000000` (100 tokens) as `amount`. Click **transact**. A green tick shows.
+4. In **FARMINGREWARD**, open **deposit**. Type `100000000000000000000` and click **transact**. A green tick shows.
+5. Paste your Account 1 address in **deposits** and click it. Output: `100000000000000000000`.
+6. Paste your Account 1 address in **rewards** and click it. Output: `0`. No time has passed yet.
+7. Wait about 30 seconds.
+8. Click **calculateReward**. A green tick shows. This button is orange because it saves the reward.
+9. Paste your Account 1 address in **rewards** and click it. Output: a number near `30000000000000000000`. It will not be exact, because it depends on the real seconds that passed.
+10. Wait another 30 seconds, click **calculateReward** again, and check **rewards** again. The number is now near double. This shows the reward grows with time.
+
+With 100 tokens deposited, the reward is about 1 token per second. The formula is deposit x seconds x rewardRate / 1e18.
+
+This practical only calculates the reward. It does not pay it out. Practical 28 adds the payout.

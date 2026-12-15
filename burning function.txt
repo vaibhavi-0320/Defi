@@ -1,0 +1,33 @@
+**Practical 3. Write a Solidity program to create an ERC-20 token with a burning function.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+contract BurnToken is ERC20 {
+    constructor() ERC20("BurnToken", "BURN") {
+        _mint(msg.sender, 1000 * 10 ** decimals());
+    }
+    function burn(uint256 amount) public {
+        _burn(msg.sender, amount);
+    }
+}
+```
+
+## Steps to deploy
+
+1. Click the **Deploy & Run Transactions** icon.
+2. Set Environment to **Remix VM**.
+3. Select Contract **BurnToken**.
+4. Click **Deploy**. A green tick shows in the terminal.
+5. Under **Deployed Contracts**, expand **BURNTOKEN**.
+
+## Check output
+
+1. Click **name**. Output: `BurnToken`.
+2. Click **symbol**. Output: `BURN`.
+3. Click **totalSupply**. Output: `1000000000000000000000`.
+4. Copy your address from the Account dropdown, paste it in **balanceOf** and click it. Output: `1000000000000000000000`.
+5. In **burn**, type `100000000000000000000` (this is 100 tokens) and click **transact**. A green tick shows in the terminal.
+6. Click **totalSupply** again. Output: `900000000000000000000`.
+7. Click **balanceOf** with your address again. Output: `900000000000000000000`.

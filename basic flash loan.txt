@@ -1,0 +1,87 @@
+
+
+**Practical 17. Write a Solidity program to create a basic flash loan smart contract.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+interface IAavePool17 {
+    function flashLoanSimple(
+        address receiver,
+        address asset,
+        uint256 amount,
+        bytes calldata params,
+        uint16 referralCode
+    ) external;
+}
+contract BasicFlashLoan is Ownable {
+    IAavePool17 public pool;
+    constructor(address poolAddress) Ownable(msg.sender) {
+        pool = IAavePool17(poolAddress);
+    }
+    function requestLoan(address asset, uint256 amount)
+        public onlyOwner
+    {
+        pool.flashLoanSimple(
+            address(this), asset, amount, "", 0
+        );
+    }
+    function executeOperation(
+        address asset,
+        uint256 amount,
+        uint256 premium,
+        address initiator,
+        bytes calldata
+    ) external returns (bool) {
+        require(msg.sender == address(pool), "Invalid pool");
+        require(initiator == address(this), "Invalid initiator");
+        require(
+            IERC20(asset).approve(address(pool), amount + premium),
+            "Approval failed"
+        );
+        return true;
+    }
+}
+```
+
+This one cannot fully run on plain Remix VM, because there is no Aave pool there. So there are two ways to check it.
+
+## Steps to deploy (quick, Remix VM)
+
+Use this to show the deploy and the green tick.
+
+1. Set Environment to **Remix VM**.
+2. Copy your **Account 2** address from the Account dropdown. This acts as a fake pool address.
+3. Select Contract **BasicFlashLoan**.
+4. Paste that address in the box next to **Deploy**.
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **BASICFLASHLOAN**.
+
+## Check output (quick)
+
+1. Click **pool**. Output: the address you pasted.
+2. Click **owner**. Output: your Account 1 address.
+3. Do not click **requestLoan** here. It will fail because the fake pool has no code.
+
+## Steps to deploy (full, Sepolia)
+
+This needs MetaMask with some Sepolia ETH.
+
+1. Set Environment to **Injected Provider - MetaMask** and switch MetaMask to **Sepolia**.
+2. Select Contract **BasicFlashLoan**.
+3. Paste the Aave V3 Sepolia pool address in the box next to **Deploy**: 0x6Ae43d3271ff6888e7Fc43Fd7321a503ff738951
+4. Click **Deploy** and confirm in MetaMask. A green tick shows in the terminal.
+5. Get test USDC from the Aave faucet (open app.aave.com, turn on testnet mode, choose Sepolia, use the Faucet tab). Use Aave's own test USDC, not Circle's USDC, or the loan will not work. The Aave Sepolia pool lists test assets, and its USDC address starts with 0x94a9 and ends with E4C8. Copy the full address from the faucet page.
+
+## Check output (full)
+
+USDC has 6 decimals, so `1000000` is 1 USDC.
+
+1. Click **pool**. Output: the Sepolia pool address.
+2. In the USDC token on Remix (or MetaMask), send `1000000` (1 USDC) to your BasicFlashLoan address. This pays the loan fee.
+3. In **requestLoan**, paste the USDC address as `asset` and type `100000000` (100 USDC) as `amount`. Click **transact** and confirm in MetaMask. A green tick shows.
+4. Check the USDC **balanceOf** your BasicFlashLoan address. Output: a little less than `1000000`. The drop is the fee. Aave charges about 0.05%, so it should be near `950000`.
+
+If **requestLoan** fails, the fee money is missing, or the pool has no USDC liquidity. Fund the contract again or try a smaller amount like `10000000`.

@@ -1,0 +1,51 @@
+**Practical 13. Write a Solidity program to create a basic lending smart contract.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+contract BasicLending {
+    using SafeERC20 for IERC20;
+    IERC20 public token;
+    mapping(address => uint256) public deposits;
+    constructor(address tokenAddress) {
+        token = IERC20(tokenAddress);
+    }
+    function lend(uint256 amount) public {
+        require(amount > 0, "Invalid amount");
+        token.safeTransferFrom(msg.sender, address(this), amount);
+        deposits[msg.sender] += amount;
+    }
+    function withdraw(uint256 amount) public {
+        require(amount > 0, "Invalid amount");
+        require(deposits[msg.sender] >= amount, "Insufficient balance");
+        deposits[msg.sender] -= amount;
+        token.safeTransfer(msg.sender, amount);
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs a token, so deploy Practical 1 (MyToken) first.
+
+1. Deploy **MyToken** (Practical 1) on Remix VM. Deploy a fresh one so the numbers below match.
+2. Under **Deployed Contracts**, click the copy icon next to **MYTOKEN** to copy its address.
+3. Select Contract **BasicLending**.
+4. Paste the token address in the box next to **Deploy**.
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **BASICLENDING**.
+7. Click the copy icon next to **BASICLENDING** to copy its address.
+
+## Check output
+
+1. Click **token**. Output: the MyToken address.
+2. In **MYTOKEN**, open **approve**. Paste the BasicLending address as `spender` and type `100000000000000000000` (100 tokens) as `amount`. Click **transact**. A green tick shows.
+3. In **BASICLENDING**, open **lend**. Type `100000000000000000000` and click **transact**. A green tick shows.
+4. Paste your Account 1 address in **deposits** and click it. Output: `100000000000000000000`.
+5. In **MYTOKEN**, paste your Account 1 address in **balanceOf** and click it. Output: `900000000000000000000`.
+6. In **BASICLENDING**, open **withdraw**. Type `40000000000000000000` (40 tokens) and click **transact**. A green tick shows.
+7. Click **deposits** with your Account 1 address. Output: `60000000000000000000`.
+8. In **MYTOKEN**, click **balanceOf** with your Account 1 address. Output: `940000000000000000000`.
+9. In **withdraw**, type `500000000000000000000` and click **transact**. The terminal shows a red cross with `Insufficient balance`. This shows the check works.

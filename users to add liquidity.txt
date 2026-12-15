@@ -1,0 +1,53 @@
+**Practical 22. Write a Solidity program to allow users to add liquidity to a pool.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+contract AddLiquidity {
+    using SafeERC20 for IERC20;
+    IERC20 public tokenA;
+    IERC20 public tokenB;
+    constructor(address a, address b) {
+        require(a != b, "Same token");
+        tokenA = IERC20(a);
+        tokenB = IERC20(b);
+    }
+    function addLiquidity(uint256 amountA, uint256 amountB) public {
+        require(amountA > 0 && amountB > 0, "Invalid amount");
+        tokenA.safeTransferFrom(msg.sender, address(this), amountA);
+        tokenB.safeTransferFrom(msg.sender, address(this), amountB);
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs two tokens, so deploy Practical 1 (MyToken) twice.
+
+1. Select Contract **MyToken** and click **Deploy**. This is **Token A**. Copy its address and note it down.
+2. Click **Deploy** again. This is **Token B**. Copy its address and note it down.
+3. Select Contract **AddLiquidity**.
+4. In the box next to **Deploy**, paste the Token A address, a comma, then the Token B address: `tokenAAddress,tokenBAddress`.
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **ADDLIQUIDITY**.
+7. Click the copy icon next to **ADDLIQUIDITY** to copy its address.
+
+Remix shows the newest contract on top, so use the addresses you noted to know which MYTOKEN is which.
+
+## Check output
+
+1. Click **tokenA**. Output: the Token A address.
+2. Click **tokenB**. Output: the Token B address.
+3. In **Token A** (MYTOKEN), open **approve**. Paste the AddLiquidity address as `spender` and type `100000000000000000000` (100 tokens) as `amount`. Click **transact**. A green tick shows.
+4. In **Token B** (MYTOKEN), open **approve**. Paste the AddLiquidity address as `spender` and type `200000000000000000000` (200 tokens) as `amount`. Click **transact**. A green tick shows.
+5. In **ADDLIQUIDITY**, open **addLiquidity**. Type `100000000000000000000` as `amountA` and `200000000000000000000` as `amountB`. Click **transact**. A green tick shows.
+6. In **Token A**, paste the AddLiquidity address in **balanceOf** and click it. Output: `100000000000000000000`.
+7. In **Token B**, paste the AddLiquidity address in **balanceOf** and click it. Output: `200000000000000000000`.
+8. In **Token A**, paste your Account 1 address in **balanceOf** and click it. Output: `900000000000000000000`.
+9. In **Token B**, paste your Account 1 address in **balanceOf** and click it. Output: `800000000000000000000`.
+10. In **addLiquidity**, type `0` as `amountA` and `1` as `amountB`, then click **transact**. The terminal shows a red cross with `Invalid amount`. This shows the check works.
+
+This contract has no function to take the tokens back out and no share tracking. Practical 23 adds both.
+

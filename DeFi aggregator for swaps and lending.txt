@@ -1,0 +1,101 @@
+**Practical 40. Write a Solidity program to develop a DeFi aggregator for swaps and lending.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract CompleteAggregator {
+    address public owner;
+    mapping(address => bool) public approvedProtocols;
+    constructor() {
+        owner = msg.sender;
+    }
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not owner");
+        _;
+    }
+    function addProtocol(address protocol) public onlyOwner {
+        require(protocol != address(0), "Invalid address");
+        approvedProtocols[protocol] = true;
+    }
+    function removeProtocol(address protocol) public onlyOwner {
+        approvedProtocols[protocol] = false;
+    }
+    function execute(
+        address protocol,
+        bytes calldata data
+    ) internal returns (bytes memory) {
+        require(approvedProtocols[protocol], "Protocol not approved");
+        (bool success, bytes memory result) = protocol.call(data);
+        require(success, "Protocol call failed");
+        return result;
+    }
+    function swap(address router, bytes calldata data)
+        public onlyOwner returns (bytes memory)
+    {
+        return execute(router, data);
+    }
+    function lend(address protocol, bytes calldata data)
+        public onlyOwner returns (bytes memory)
+    {
+        return execute(protocol, data);
+    }
+}
+```
+
+Like 38 and 39, you need test contracts to check this in Remix VM. They are only for testing and are not part of your notes. If you already made them in 38 and 39, you can reuse the same files.
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract MockRouter {
+    uint256 public lastValue;
+    function swapMock(uint256 x) external returns (uint256) {
+        lastValue = x;
+        return x * 2;
+    }
+}
+```
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract MockLending {
+    uint256 public lastAmount;
+    function lendMock(uint256 amount) external returns (uint256) {
+        lastAmount = amount;
+        return amount * 2;
+    }
+}
+```
+
+## Steps to deploy
+
+1. Set Environment to **Remix VM**. Keep **Account 1** selected.
+2. Select Contract **MockRouter** and click **Deploy**. A green tick shows. Copy its address and note it down.
+3. Select Contract **MockLending** and click **Deploy**. A green tick shows. Copy its address and note it down.
+4. Select Contract **CompleteAggregator** and click **Deploy**. A green tick shows.
+5. Under **Deployed Contracts**, expand **COMPLETEAGGREGATOR**.
+
+## Check output
+
+1. Click **owner**. Output: your Account 1 address.
+2. Paste the MockRouter address in **approvedProtocols** and click it. Output: `false`.
+3. In **addProtocol**, paste the MockRouter address and click **transact**. A green tick shows.
+4. In **addProtocol**, paste the MockLending address and click **transact**. A green tick shows.
+5. Paste the MockRouter address in **approvedProtocols** and click it. Output: `true`.
+6. Paste the MockLending address in **approvedProtocols** and click it. Output: `true`.
+7. Expand **MOCKROUTER**. In **swapMock**, type `5` in the box. Do not click transact. Click the **Calldata** button next to it. This copies the encoded call.
+8. In **COMPLETEAGGREGATOR**, open **swap**. Paste the MockRouter address as `router` and paste the copied calldata as `data`. Click **transact**. A green tick shows.
+9. In **MOCKROUTER**, click **lastValue**. Output: `5`. The swap call was forwarded.
+10. Expand **MOCKLENDING**. In **lendMock**, type `100` in the box. Do not click transact. Click the **Calldata** button next to it.
+11. In **COMPLETEAGGREGATOR**, open **lend**. Paste the MockLending address as `protocol` and paste the copied calldata as `data`. Click **transact**. A green tick shows.
+12. In **MOCKLENDING**, click **lastAmount**. Output: `100`. The lend call was forwarded.
+13. In **removeProtocol**, paste the MockRouter address and click **transact**. A green tick shows.
+14. Paste the MockRouter address in **approvedProtocols** and click it. Output: `false`.
+15. In **swap**, paste the MockRouter address as `router` with the same calldata as `data`. Click **transact**. The terminal shows a red cross with `Protocol not approved`. A removed protocol can no longer be used.
+16. In **lend**, paste the MockLending address as `protocol` and type `0x12345678` as `data`. Click **transact**. The terminal shows a red cross with `Protocol call failed`.
+17. In **addProtocol**, type `0x0000000000000000000000000000000000000000` and click **transact**. The terminal shows a red cross with `Invalid address`.
+18. Switch to **Account 2** in the Account dropdown. Click **swap** or **lend** with any values. The terminal shows a red cross with `Not owner`.
+
+`execute` is internal, so it does not show as a button. Both **swap** and **lend** use it, and they share one approved list.
+

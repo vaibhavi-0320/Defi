@@ -1,0 +1,55 @@
+
+
+**Practical 15. Write a Solidity program to deposit tokens as collateral in a lending contract.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+contract CollateralDeposit {
+    using SafeERC20 for IERC20;
+    IERC20 public collateralToken;
+    mapping(address => uint256) public collateral;
+    constructor(address tokenAddress) {
+        collateralToken = IERC20(tokenAddress);
+    }
+    function depositCollateral(uint256 amount) public {
+        require(amount > 0, "Invalid amount");
+        collateralToken.safeTransferFrom(
+            msg.sender, address(this), amount
+        );
+        collateral[msg.sender] += amount;
+    }
+    function withdrawCollateral(uint256 amount) public {
+        require(amount > 0, "Invalid amount");
+        require(collateral[msg.sender] >= amount, "Insufficient collateral");
+        collateral[msg.sender] -= amount;
+        collateralToken.safeTransfer(msg.sender, amount);
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs a token, so deploy Practical 1 (MyToken) first.
+
+1. Deploy **MyToken** (Practical 1) on Remix VM. Deploy a fresh one so the numbers below match.
+2. Under **Deployed Contracts**, click the copy icon next to **MYTOKEN** to copy its address.
+3. Select Contract **CollateralDeposit**.
+4. Paste the token address in the box next to **Deploy**.
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **COLLATERALDEPOSIT**.
+7. Click the copy icon next to **COLLATERALDEPOSIT** to copy its address.
+
+## Check output
+
+1. Click **collateralToken**. Output: the MyToken address.
+2. In **MYTOKEN**, open **approve**. Paste the CollateralDeposit address as `spender` and type `100000000000000000000` (100 tokens) as `amount`. Click **transact**. A green tick shows.
+3. In **COLLATERALDEPOSIT**, open **depositCollateral**. Type `100000000000000000000` and click **transact**. A green tick shows.
+4. Paste your Account 1 address in **collateral** and click it. Output: `100000000000000000000`.
+5. In **MYTOKEN**, paste your Account 1 address in **balanceOf** and click it. Output: `900000000000000000000`.
+6. In **COLLATERALDEPOSIT**, open **withdrawCollateral**. Type `40000000000000000000` (40 tokens) and click **transact**. A green tick shows.
+7. Click **collateral** with your Account 1 address. Output: `60000000000000000000`.
+8. In **MYTOKEN**, click **balanceOf** with your Account 1 address. Output: `940000000000000000000`.
+9. In **withdrawCollateral**, type `500000000000000000000` and click **transact**. The terminal shows a red cross with `Insufficient collateral`. This shows the check works.

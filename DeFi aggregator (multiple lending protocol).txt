@@ -1,0 +1,74 @@
+**Practical 39. Write a Solidity program to create a DeFi aggregator that interacts with multiple lending protocols.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract LendingAggregator {
+    address public owner;
+    mapping(address => bool) public lendingProtocols;
+    constructor() {
+        owner = msg.sender;
+    }
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not owner");
+        _;
+    }
+    function addProtocol(address protocol) public onlyOwner {
+        require(protocol != address(0), "Invalid address");
+        lendingProtocols[protocol] = true;
+    }
+    function lend(address protocol, bytes calldata data)
+        public onlyOwner returns (bytes memory)
+    {
+        require(lendingProtocols[protocol], "Protocol not approved");
+        (bool success, bytes memory result) = protocol.call(data);
+        require(success, "Lending operation failed");
+        return result;
+    }
+}
+```
+
+The aggregator forwards a call to a lending protocol, so to test it you need one. A real protocol needs a real network. So for Remix VM, use this small test protocol. It is only for testing and is not part of your notes. Deploy it twice to show "multiple protocols".
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract MockLending {
+    uint256 public lastAmount;
+    function lendMock(uint256 amount) external returns (uint256) {
+        lastAmount = amount;
+        return amount * 2;
+    }
+}
+```
+
+## Steps to deploy
+
+1. Set Environment to **Remix VM**. Keep **Account 1** selected.
+2. Create a new file `MockLending.sol` and paste the test protocol code.
+3. Select Contract **MockLending** and click **Deploy**. A green tick shows. Copy its address and note it down as **Protocol 1**.
+4. Click **Deploy** again. Copy its address and note it down as **Protocol 2**.
+5. Select Contract **LendingAggregator** and click **Deploy**. A green tick shows.
+6. Under **Deployed Contracts**, expand **LENDINGAGGREGATOR**.
+
+Remix shows the newest contract on top, so use the addresses you noted to know which MOCKLENDING is which.
+
+## Check output
+
+1. Click **owner**. Output: your Account 1 address.
+2. Paste the Protocol 1 address in **lendingProtocols** and click it. Output: `false`.
+3. In **addProtocol**, paste the Protocol 1 address and click **transact**. A green tick shows.
+4. In **addProtocol**, paste the Protocol 2 address and click **transact**. A green tick shows.
+5. Paste the Protocol 1 address in **lendingProtocols** and click it. Output: `true`.
+6. Paste the Protocol 2 address in **lendingProtocols** and click it. Output: `true`.
+7. Expand the **MOCKLENDING** that is Protocol 1. In **lendMock**, type `100` in the box. Do not click transact. Click the **Calldata** button next to it. This copies the encoded call.
+8. In **LENDINGAGGREGATOR**, open **lend**. Paste the Protocol 1 address as `protocol` and paste the copied calldata as `data`. Click **transact**. A green tick shows.
+9. In Protocol 1, click **lastAmount**. Output: `100`. This shows the aggregator forwarded the call.
+10. In Protocol 2, click **lastAmount**. Output: `0`. Only the protocol you chose was called.
+11. In **lend**, paste the Protocol 2 address as `protocol` and paste the same calldata as `data`. Click **transact**. A green tick shows.
+12. In Protocol 2, click **lastAmount**. Output: `100`. The same aggregator now works with the second protocol.
+13. In **lend**, paste your Account 3 address as `protocol` and paste the same calldata as `data`. Click **transact**. The terminal shows a red cross with `Protocol not approved`.
+14. In **lend**, paste the Protocol 1 address as `protocol` and type `0x12345678` as `data`. Click **transact**. The terminal shows a red cross with `Lending operation failed`.
+15. In **addProtocol**, type `0x0000000000000000000000000000000000000000` and click **transact**. The terminal shows a red cross with `Invalid address`.
+16. Switch to **Account 2** in the Account dropdown. Click **lend** with any values. The terminal shows a red cross with `Not owner`.
+

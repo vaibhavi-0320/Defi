@@ -1,0 +1,73 @@
+**Practical 33. Write a Solidity program to create a basic multi-signature wallet smart contract.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract BasicMultiSig {
+    address public owner1;
+    address public owner2;
+    address payable public recipient;
+    uint256 public amount;
+    mapping(address => bool) public approved;
+    constructor(address secondOwner) {
+        require(secondOwner != address(0), "Invalid owner");
+        require(secondOwner != msg.sender, "Duplicate owner");
+        owner1 = msg.sender;
+        owner2 = secondOwner;
+    }
+    function submitTransaction(address payable to, uint256 value) public {
+        require(msg.sender == owner1, "Only owner 1");
+        require(to != address(0), "Invalid recipient");
+        require(!approved[owner1] && !approved[owner2], "Pending approvals");
+        require(address(this).balance >= value, "Insufficient funds");
+        recipient = to;
+        amount = value;
+    }
+    function approveTransaction() public {
+        require(msg.sender == owner1 || msg.sender == owner2, "Not owner");
+        approved[msg.sender] = true;
+    }
+    function executeTransaction() public {
+        require(approved[owner1] && approved[owner2], "Need both approvals");
+        approved[owner1] = false;
+        approved[owner2] = false;
+        (bool success, ) = recipient.call{value: amount}("");
+        require(success, "Transfer failed");
+    }
+    receive() external payable {}
+}
+```
+
+## Steps to deploy
+
+This contract does not need a token. It uses ETH, and Remix gives each account 100 test ETH.
+
+1. Set Environment to **Remix VM**. Keep **Account 1** selected.
+2. Copy the **Account 2** address from the Account dropdown. This will be the second owner.
+3. Select Contract **BasicMultiSig**.
+4. Paste the Account 2 address in the box next to **Deploy**.
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **BASICMULTISIG**.
+
+## Check output
+
+1. Click **owner1**. Output: your Account 1 address.
+2. Click **owner2**. Output: your Account 2 address.
+3. Fund the wallet. Set the **Value** box (above the Deploy button) to `5` and choose **Ether**. Scroll to the bottom of **BASICMULTISIG**, find **Low level interactions**, and click **Transact**. A green tick shows.
+4. Set the **Value** box back to `0`. If you forget, the next steps will fail.
+5. Copy the **Account 3** address from the Account dropdown. This will be the receiver.
+6. In **submitTransaction**, paste the Account 3 address as `to` and type `1000000000000000000` (1 ETH) as `value`. Click **transact**. A green tick shows.
+7. Click **recipient**. Output: the Account 3 address.
+8. Click **amount**. Output: `1000000000000000000`.
+9. Click **executeTransaction**. The terminal shows a red cross with `Need both approvals`. This shows the check works.
+10. With Account 1 selected, click **approveTransaction**. A green tick shows.
+11. Paste your Account 1 address in **approved** and click it. Output: `true`.
+12. Switch to **Account 2** in the Account dropdown. Click **approveTransaction**. A green tick shows.
+13. Paste your Account 2 address in **approved** and click it. Output: `true`.
+14. Click **executeTransaction**. A green tick shows.
+15. Open the Account dropdown and look at **Account 3**. Its balance is now **101 ether**.
+16. Paste your Account 1 address in **approved** and click it. Output: `false`. The approvals reset after the transfer.
+
+To test the owner check, switch to **Account 3** and click **approveTransaction**. The terminal shows a red cross with `Not owner`.
+
+Want 34 next?

@@ -1,0 +1,29 @@
+Practical 6. Write a Solidity program to mint a unique NFT using ERC-721.
+
+solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+contract UniqueNFT is ERC721 {
+    uint256 public tokenId;
+    constructor() ERC721("UniqueNFT", "UNFT") {}
+    function mintUniqueNFT() public {
+        _safeMint(msg.sender, tokenId);
+        tokenId++;
+    }
+}
+Steps to deploy
+Click the Deploy & Run Transactions icon.
+Set Environment to Remix VM.
+Select Contract UniqueNFT.
+Click Deploy. A green tick shows in the terminal.
+Under Deployed Contracts, expand UNIQUENFT.
+Check output
+Click name. Output: UniqueNFT.
+Click symbol. Output: UNFT.
+Click tokenId. Output: 0.
+Click mintUniqueNFT. A green tick shows in the terminal.
+Click tokenId again. Output: 1.
+In ownerOf, type 0 and click it. Output: your account address.
+Click mintUniqueNFT once more. Then in ownerOf, type 1 and click it. Output: your account address. This shows each NFT gets a different ID.
+Paste your address in balanceOf and click it. Output: 2.

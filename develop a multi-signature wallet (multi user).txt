@@ -1,0 +1,57 @@
+**Practical 34. Write a Solidity program to develop a multi-signature wallet with multiple owners.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract MultipleOwnersWallet {
+    address[] public owners;
+    mapping(address => bool) public isOwner;
+    constructor(address[] memory ownerList) {
+        require(ownerList.length >= 2, "Minimum 2 owners");
+        for (uint256 i = 0; i < ownerList.length; i++) {
+            address owner = ownerList[i];
+            require(owner != address(0), "Invalid owner");
+            require(!isOwner[owner], "Duplicate owner");
+            owners.push(owner);
+            isOwner[owner] = true;
+        }
+    }
+    function getOwners() public view returns (address[] memory) {
+        return owners;
+    }
+    receive() external payable {}
+}
+```
+
+## Steps to deploy
+
+This contract does not need a token. It takes a list of owner addresses.
+
+1. Set Environment to **Remix VM**.
+2. Copy the **Account 1**, **Account 2** and **Account 3** addresses from the Account dropdown. Paste them in a notepad first.
+3. Select Contract **MultipleOwnersWallet**.
+4. In the box next to **Deploy**, type the list in this format, with quotes and square brackets: `["address1","address2","address3"]`
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **MULTIPLEOWNERSWALLET**.
+
+## Check output
+
+1. Click **getOwners**. Output: the three addresses you entered, in the same order.
+2. In **owners**, type `0` and click it. Output: the Account 1 address.
+3. In **owners**, type `1` and click it. Output: the Account 2 address.
+4. In **owners**, type `2` and click it. Output: the Account 3 address.
+5. Paste the Account 2 address in **isOwner** and click it. Output: `true`.
+6. Copy the **Account 4** address from the dropdown, paste it in **isOwner** and click it. Output: `false`.
+7. Fund the wallet. Set the **Value** box (above the Deploy button) to `2` and choose **Ether**. Scroll to the bottom of **MULTIPLEOWNERSWALLET**, find **Low level interactions**, and click **Transact**. A green tick shows.
+8. Set the **Value** box back to `0`. If you forget, later deploys will fail.
+9. Look at the line of **MULTIPLEOWNERSWALLET** in Deployed Contracts. It now shows **Balance: 2 ETH**.
+
+## Check the rules
+
+1. Deploy again with only one address: `["address1"]`. The terminal shows a red cross with `Minimum 2 owners`.
+2. Deploy again with a repeated address: `["address1","address1"]`. The terminal shows a red cross with `Duplicate owner`.
+3. Deploy again with a zero address: `["address1","0x0000000000000000000000000000000000000000"]`. The terminal shows a red cross with `Invalid owner`.
+
+This practical only stores the owners and receives ETH. It cannot send ETH out yet. Practicals 35 and 36 add that.
+
+Want 35 next?

@@ -1,0 +1,68 @@
+**Practical 38. Write a Solidity program to develop a DeFi aggregator for token swapping.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract SwapAggregator {
+    address public owner;
+    mapping(address => bool) public approvedRouters;
+    constructor() {
+        owner = msg.sender;
+    }
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not owner");
+        _;
+    }
+    function addRouter(address router) public onlyOwner {
+        require(router != address(0), "Invalid router");
+        approvedRouters[router] = true;
+    }
+    function swap(address router, bytes calldata data)
+        public onlyOwner returns (bytes memory)
+    {
+        require(approvedRouters[router], "Router not approved");
+        (bool success, bytes memory result) = router.call(data);
+        require(success, "Swap failed");
+        return result;
+    }
+}
+```
+
+The aggregator forwards a call to a router, so to test it you need a router. A real DEX router needs a real network. So for Remix VM, use this small test router. It is only for testing and is not part of your notes.
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract MockRouter {
+    uint256 public lastValue;
+    function swapMock(uint256 x) external returns (uint256) {
+        lastValue = x;
+        return x * 2;
+    }
+}
+```
+
+## Steps to deploy
+
+1. Set Environment to **Remix VM**. Keep **Account 1** selected.
+2. Create a new file `MockRouter.sol` and paste the test router code.
+3. Select Contract **MockRouter** and click **Deploy**. A green tick shows.
+4. Click the copy icon next to **MOCKROUTER** to copy its address.
+5. Select Contract **SwapAggregator** and click **Deploy**. A green tick shows.
+6. Under **Deployed Contracts**, expand **SWAPAGGREGATOR**.
+
+## Check output
+
+1. Click **owner**. Output: your Account 1 address.
+2. Paste the MockRouter address in **approvedRouters** and click it. Output: `false`.
+3. In **addRouter**, paste the MockRouter address and click **transact**. A green tick shows.
+4. Paste the MockRouter address in **approvedRouters** and click it. Output: `true`.
+5. Expand **MOCKROUTER**. In **swapMock**, type `5` in the box. Do not click transact. Click the **Calldata** button next to it. This copies the encoded call.
+6. In **SWAPAGGREGATOR**, open **swap**. Paste the MockRouter address as `router` and paste the copied calldata as `data`. Click **transact**. A green tick shows.
+7. In **MOCKROUTER**, click **lastValue**. Output: `5`. This shows the aggregator forwarded the call to the router.
+8. Paste a different address, like Account 3, as `router` in **swap** and click **transact**. The terminal shows a red cross with `Router not approved`.
+9. Paste the MockRouter address as `router` and type `0x12345678` as `data`. Click **transact**. The terminal shows a red cross with `Swap failed`.
+10. In **addRouter**, type `0x0000000000000000000000000000000000000000` and click **transact**. The terminal shows a red cross with `Invalid router`.
+11. Switch to **Account 2** in the Account dropdown. Click **swap** with any values. The terminal shows a red cross with `Not owner`.
+
+Want 39 next?

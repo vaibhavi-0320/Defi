@@ -1,0 +1,35 @@
+**Practical 7. Write a Solidity program to create an NFT with token metadata.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
+contract MetadataNFT is ERC721URIStorage {
+    uint256 public tokenId;
+    constructor() ERC721("MetadataNFT", "MNFT") {}
+    function mintNFT(string memory uri) public {
+        uint256 id = tokenId++;
+        _safeMint(msg.sender, id);
+        _setTokenURI(id, uri);
+    }
+}
+```
+
+## Steps to deploy
+
+1. Click the **Deploy & Run Transactions** icon.
+2. Set Environment to **Remix VM**.
+3. Select Contract **MetadataNFT**.
+4. Click **Deploy**. A green tick shows in the terminal.
+5. Under **Deployed Contracts**, expand **METADATANFT**.
+
+## Check output
+
+1. Click **name**. Output: `MetadataNFT`.
+2. Click **symbol**. Output: `MNFT`.
+3. Click **tokenId**. Output: `0`.
+4. In **mintNFT**, type `ipfs://example/1.json` in the `uri` box and click **transact**. A green tick shows in the terminal.
+5. Click **tokenId** again. Output: `1`.
+6. In **tokenURI**, type `0` and click it. Output: `ipfs://example/1.json`.
+7. In **ownerOf**, type `0` and click it. Output: your Account 1 address.
+8. Paste your Account 1 address (not the contract address) in **balanceOf** and click it. Output: `1`.

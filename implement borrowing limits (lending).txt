@@ -1,0 +1,66 @@
+**Practical 16. Write a Solidity program to implement borrowing limits in a lending smart contract.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+contract BorrowingLimit {
+    using SafeERC20 for IERC20;
+    IERC20 public collateralToken;
+    IERC20 public loanToken;
+    mapping(address => uint256) public collateral;
+    mapping(address => uint256) public borrowed;
+    uint256 public constant COLLATERAL_RATIO = 150;
+    constructor(address collateralAddress, address loanAddress) {
+        collateralToken = IERC20(collateralAddress);
+        loanToken = IERC20(loanAddress);
+    }
+    function deposit(uint256 amount) public {
+        require(amount > 0, "Invalid amount");
+        collateralToken.safeTransferFrom(
+            msg.sender, address(this), amount
+        );
+        collateral[msg.sender] += amount;
+    }
+    function borrow(uint256 amount) public {
+        require(amount > 0, "Invalid amount");
+        uint256 maxBorrow =
+            collateral[msg.sender] * 100 / COLLATERAL_RATIO;
+        require(
+            borrowed[msg.sender] + amount <= maxBorrow,
+            "Borrowing limit exceeded"
+        );
+        borrowed[msg.sender] += amount;
+        loanToken.safeTransfer(msg.sender, amount);
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs two tokens, so deploy Practical 1 (MyToken) twice.
+
+1. Select Contract **MyToken** and click **Deploy**. This is the **collateral token**. Copy its address and note it down.
+2. Click **Deploy** again. This is the **loan token**. Copy its address and note it down.
+3. Select Contract **BorrowingLimit**.
+4. In the box next to **Deploy**, paste the collateral token address, a comma, then the loan token address: `collateralAddress,loanAddress`.
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **BORROWINGLIMIT**.
+7. Click the copy icon next to **BORROWINGLIMIT** to copy its address.
+
+Remix shows the newest contract on top, so use the addresses you noted to know which MYTOKEN is which.
+
+## Check output
+
+1. Click **collateralToken**. Output: the collateral token address.
+2. Click **loanToken**. Output: the loan token address.
+3. Click **COLLATERAL_RATIO**. Output: `150`.
+4. In the **collateral token** (MYTOKEN), open **approve**. Paste the BorrowingLimit address as `spender` and type `150000000000000000000` (150 tokens) as `amount`. Click **transact**. A green tick shows.
+5. In **BORROWINGLIMIT**, open **deposit**. Type `150000000000000000000` and click **transact**. A green tick shows.
+6. Paste your Account 1 address in **collateral** and click it. Output: `150000000000000000000`.
+7. In the **loan token** (MYTOKEN), open **transfer**. Paste the BorrowingLimit address as `to` and type `500000000000000000000` as `amount`. Click **transact**. This funds the contract so there is something to borrow. A green tick shows.
+8. In **BORROWINGLIMIT**, open **borrow**. Type `100000000000000000000` (100 tokens) and click **transact**. A green tick shows. This is the maximum, because 150 x 100 / 150 = 100.
+9. Paste your Account 1 address in **borrowed** and click it. Output: `100000000000000000000`.
+10. In the **loan token**, paste your Account 1 address in **balanceOf** and click it. Output: `600000000000000000000`.
+11. In **borrow**, type `1000000000000000000` (1 token) and click **transact**. The terminal shows a red cross with `Borrowing limit exceeded`. This shows the limit works.

@@ -1,0 +1,80 @@
+**Practical 35. Write a Solidity program to implement transaction approval in a multi-signature wallet.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract TransactionApproval {
+    address[] public owners;
+    mapping(address => bool) public isOwner;
+    mapping(uint256 => mapping(address => bool)) public approved;
+    uint256 public transactionCount;
+    struct Transaction {
+        address to;
+        uint256 value;
+        bool executed;
+        uint256 approvals;
+    }
+    mapping(uint256 => Transaction) public transactions;
+    constructor(address[] memory ownerList) {
+        require(ownerList.length >= 2, "Minimum 2 owners");
+        for (uint256 i = 0; i < ownerList.length; i++) {
+            require(ownerList[i] != address(0), "Invalid owner");
+            require(!isOwner[ownerList[i]], "Duplicate owner");
+            owners.push(ownerList[i]);
+            isOwner[ownerList[i]] = true;
+        }
+    }
+    modifier onlyOwner() {
+        require(isOwner[msg.sender], "Not owner");
+        _;
+    }
+    function submitTransaction(address to, uint256 value)
+        public onlyOwner
+    {
+        require(to != address(0), "Invalid address");
+        transactions[transactionCount] =
+            Transaction(to, value, false, 0);
+        transactionCount++;
+    }
+    function approveTransaction(uint256 id) public onlyOwner {
+        require(id < transactionCount, "Invalid transaction");
+        require(!transactions[id].executed, "Already executed");
+        require(!approved[id][msg.sender], "Already approved");
+        approved[id][msg.sender] = true;
+        transactions[id].approvals++;
+    }
+    receive() external payable {}
+}
+```
+
+## Steps to deploy
+
+This contract does not need a token. It takes a list of owner addresses.
+
+1. Set Environment to **Remix VM**. Keep **Account 1** selected.
+2. Copy the **Account 1**, **Account 2** and **Account 3** addresses from the Account dropdown. Paste them in a notepad first.
+3. Select Contract **TransactionApproval**.
+4. In the box next to **Deploy**, type the list with quotes and square brackets: `["address1","address2","address3"]`
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **TRANSACTIONAPPROVAL**.
+
+## Check output
+
+1. Click **transactionCount**. Output: `0`.
+2. Paste the Account 2 address in **isOwner** and click it. Output: `true`.
+3. Copy the **Account 4** address from the dropdown. This will be the receiver.
+4. In **submitTransaction**, paste the Account 4 address as `to` and type `1000000000000000000` (1 ETH) as `value`. Click **transact**. A green tick shows.
+5. Click **transactionCount**. Output: `1`.
+6. In **transactions**, type `0` and click it. Output: `to` is the Account 4 address, `value` is `1000000000000000000`, `executed` is `false`, `approvals` is `0`.
+7. With Account 1 selected, type `0` in **approveTransaction** and click **transact**. A green tick shows.
+8. In **transactions**, type `0` and click it. Output: `approvals` is `1`.
+9. In **approved**, type `0` as the first box and paste your Account 1 address in the second box. Click it. Output: `true`.
+10. Click **approveTransaction** with `0` again. The terminal shows a red cross with `Already approved`. Each owner can approve only once.
+11. Switch to **Account 2** in the Account dropdown. Type `0` in **approveTransaction** and click **transact**. A green tick shows.
+12. In **transactions**, type `0` and click it. Output: `approvals` is `2`.
+13. Switch to **Account 4**, which is not an owner. Type `0` in **approveTransaction** and click **transact**. The terminal shows a red cross with `Not owner`.
+14. Switch back to Account 1. Type `5` in **approveTransaction** and click **transact**. The terminal shows a red cross with `Invalid transaction`.
+
+This practical only counts approvals. It cannot send the ETH out, so `executed` stays `false`. Practical 36 adds the execute step.
+
+Want 36 next?

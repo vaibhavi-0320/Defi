@@ -1,0 +1,54 @@
+**Practical 37. Write a Solidity program to create a basic DeFi aggregator smart contract.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract BasicAggregator {
+    address public owner;
+    mapping(address => bool) public protocols;
+    constructor() {
+        owner = msg.sender;
+    }
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not owner");
+        _;
+    }
+    function addProtocol(address protocol) public onlyOwner {
+        require(protocol != address(0), "Invalid address");
+        protocols[protocol] = true;
+    }
+    function removeProtocol(address protocol) public onlyOwner {
+        protocols[protocol] = false;
+    }
+    function isApproved(address protocol) public view returns (bool) {
+        return protocols[protocol];
+    }
+}
+```
+
+## Steps to deploy
+
+This contract does not need a token or any input.
+
+1. Set Environment to **Remix VM**. Keep **Account 1** selected.
+2. Select Contract **BasicAggregator**.
+3. Click **Deploy**. A green tick shows in the terminal.
+4. Under **Deployed Contracts**, expand **BASICAGGREGATOR**.
+
+## Check output
+
+1. Click **owner**. Output: your Account 1 address.
+2. Copy the **Account 2** address from the Account dropdown. This acts as the protocol.
+3. Paste the Account 2 address in **protocols** and click it. Output: `false`.
+4. Paste the Account 2 address in **isApproved** and click it. Output: `false`.
+5. In **addProtocol**, paste the Account 2 address and click **transact**. A green tick shows.
+6. Paste the Account 2 address in **protocols** and click it. Output: `true`.
+7. Paste the Account 2 address in **isApproved** and click it. Output: `true`.
+8. In **removeProtocol**, paste the Account 2 address and click **transact**. A green tick shows.
+9. Paste the Account 2 address in **isApproved** and click it. Output: `false`.
+10. In **addProtocol**, type `0x0000000000000000000000000000000000000000` and click **transact**. The terminal shows a red cross with `Invalid address`. This shows the check works.
+11. Switch to **Account 2** in the Account dropdown. In **addProtocol**, paste any address and click **transact**. The terminal shows a red cross with `Not owner`. Only the owner can add or remove protocols.
+
+This contract only keeps a list of approved protocols. Practicals 38 to 40 use a list like this to forward real calls.
+
+Want 38 next?

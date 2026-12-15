@@ -1,0 +1,26 @@
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+contract MyToken is ERC20 {
+    constructor() ERC20("MyToken", "MTK") {
+        _mint(msg.sender, 1000 * 10 ** decimals());
+    }
+}
+```
+
+## Steps to deploy
+
+1. Click the **Deploy & Run Transactions** icon.
+2. Set Environment to **Remix VM**.
+3. Select Contract **MyToken**.
+4. Click **Deploy**. A green tick shows in the terminal.
+5. Under **Deployed Contracts**, expand **MYTOKEN**.
+
+## Check output
+
+1. Click **name**. Output: `MyToken`.
+2. Click **symbol**. Output: `MTK`.
+3. Click **decimals**. Output: `18`.
+4. Click **totalSupply**. Output: `1000000000000000000000`.
+5. Copy your address from the Account dropdown, paste it in **balanceOf** and click it. Output: `1000000000000000000000`.

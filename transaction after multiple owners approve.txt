@@ -1,0 +1,107 @@
+**Practical 36. Write a Solidity program to execute a transaction after multiple owners approve it.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+contract ExecuteMultiSig {
+    address[] public owners;
+    mapping(address => bool) public isOwner;
+    mapping(uint256 => mapping(address => bool)) public approved;
+    uint256 public requiredApprovals;
+    uint256 public transactionCount;
+    struct Transaction {
+        address to;
+        uint256 value;
+        bool executed;
+        uint256 approvals;
+    }
+    mapping(uint256 => Transaction) public transactions;
+    constructor(address[] memory ownerList, uint256 required) {
+        require(ownerList.length >= 2, "Minimum 2 owners");
+        require(
+            required > 0 && required <= ownerList.length,
+            "Invalid approvals"
+        );
+        for (uint256 i = 0; i < ownerList.length; i++) {
+            require(ownerList[i] != address(0), "Invalid owner");
+            require(!isOwner[ownerList[i]], "Duplicate owner");
+            owners.push(ownerList[i]);
+            isOwner[ownerList[i]] = true;
+        }
+        requiredApprovals = required;
+    }
+    modifier onlyOwner() {
+        require(isOwner[msg.sender], "Not owner");
+        _;
+    }
+    function submitTransaction(address to, uint256 value)
+        public onlyOwner
+    {
+        require(to != address(0), "Invalid address");
+        transactions[transactionCount] =
+            Transaction(to, value, false, 0);
+        transactionCount++;
+    }
+    function approveTransaction(uint256 id) public onlyOwner {
+        require(id < transactionCount, "Invalid ID");
+        require(!transactions[id].executed, "Already executed");
+        require(!approved[id][msg.sender], "Already approved");
+        approved[id][msg.sender] = true;
+        transactions[id].approvals++;
+    }
+    function executeTransaction(uint256 id) public onlyOwner {
+        require(id < transactionCount, "Invalid ID");
+        Transaction storage txn = transactions[id];
+        require(!txn.executed, "Already executed");
+        require(
+            txn.approvals >= requiredApprovals,
+            "Not enough approvals"
+        );
+        txn.executed = true;
+        (bool success, ) = payable(txn.to).call{value: txn.value}("");
+        require(success, "Transfer failed");
+    }
+    receive() external payable {}
+}
+```
+
+## Steps to deploy
+
+This contract does not need a token. It uses ETH, and Remix gives each account 100 test ETH.
+
+1. Set Environment to **Remix VM**. Keep **Account 1** selected.
+2. Copy the **Account 1**, **Account 2** and **Account 3** addresses from the Account dropdown. Paste them in a notepad first.
+3. Select Contract **ExecuteMultiSig**.
+4. In the box next to **Deploy**, type the owner list, a comma, then the number of approvals needed: `["address1","address2","address3"],2`
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **EXECUTEMULTISIG**.
+
+## Check output
+
+1. Click **requiredApprovals**. Output: `2`.
+2. Click **transactionCount**. Output: `0`.
+3. Fund the wallet. Set the **Value** box (above the Deploy button) to `5` and choose **Ether**. Scroll to the bottom of **EXECUTEMULTISIG**, find **Low level interactions**, and click **Transact**. A green tick shows.
+4. Set the **Value** box back to `0`. If you forget, the next steps will fail.
+5. Copy the **Account 4** address from the dropdown. This will be the receiver. Note its balance in the dropdown (it should be 100 ether).
+6. In **submitTransaction**, paste the Account 4 address as `to` and type `1000000000000000000` (1 ETH) as `value`. Click **transact**. A green tick shows.
+7. Click **transactionCount**. Output: `1`.
+8. In **executeTransaction**, type `0` and click **transact**. The terminal shows a red cross with `Not enough approvals`. This shows the check works.
+9. With Account 1 selected, type `0` in **approveTransaction** and click **transact**. A green tick shows.
+10. Click **executeTransaction** with `0` again. It still fails with `Not enough approvals`, because only 1 of 2 approvals is done.
+11. Switch to **Account 2** in the Account dropdown. Type `0` in **approveTransaction** and click **transact**. A green tick shows.
+12. In **transactions**, type `0` and click it. Output: `executed` is `false`, `approvals` is `2`.
+13. Click **executeTransaction** with `0`. A green tick shows.
+14. In **transactions**, type `0` and click it. Output: `executed` is `true`.
+15. Open the Account dropdown and look at **Account 4**. Its balance is now **101 ether**.
+16. Look at the **EXECUTEMULTISIG** line in Deployed Contracts. It shows **Balance: 4 ETH**.
+17. Click **executeTransaction** with `0` again. The terminal shows a red cross with `Already executed`. A transaction can run only once.
+18. Switch to **Account 4**, which is not an owner. Click **executeTransaction** with `0`. The terminal shows a red cross with `Not owner`.
+
+## Check the deploy rules
+
+1. Deploy again with `["address1","address2","address3"],4`. The terminal shows a red cross with `Invalid approvals`, because 4 is more than the 3 owners.
+2. Deploy again with `["address1","address2","address3"],0`. The terminal shows a red cross with `Invalid approvals`.
+
+This is Practical 35 plus a required approvals number and the execute step.
+
+Want 37 next?

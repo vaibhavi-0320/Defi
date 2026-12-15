@@ -1,0 +1,72 @@
+**Practical 32. Write a Solidity program to reward NFT stakers with ERC-20 tokens.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC721/IERC721.sol";
+import "@openzeppelin/contracts/token/ERC721/utils/ERC721Holder.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+contract NFTReward is ERC721Holder, ReentrancyGuard {
+    using SafeERC20 for IERC20;
+    IERC721 public nft;
+    IERC20 public rewardToken;
+    uint256 public rewardAmount = 10 * 10 ** 18;
+    mapping(uint256 => address) public staker;
+    constructor(address nftAddress, address rewardAddress) {
+        nft = IERC721(nftAddress);
+        rewardToken = IERC20(rewardAddress);
+    }
+    function stake(uint256 tokenId) public nonReentrant {
+        require(nft.ownerOf(tokenId) == msg.sender, "Not owner");
+        require(staker[tokenId] == address(0), "Already staked");
+        staker[tokenId] = msg.sender;
+        nft.safeTransferFrom(msg.sender, address(this), tokenId);
+    }
+    function withdraw(uint256 tokenId) public nonReentrant {
+        require(staker[tokenId] == msg.sender, "Not staker");
+        delete staker[tokenId];
+        rewardToken.safeTransfer(msg.sender, rewardAmount);
+        nft.safeTransferFrom(address(this), msg.sender, tokenId);
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs an NFT and a reward token. Deploy Practical 5 (MyNFT) and Practical 1 (MyToken) first. Deploy fresh ones so the numbers below match.
+
+1. Deploy **MyNFT** (Practical 5) on Remix VM. Copy its address and note it down.
+2. Under **Deployed Contracts**, expand **MYNFT** and click **mintNFT**. A green tick shows. You now own token ID `0`.
+3. Deploy **MyToken** (Practical 1). This is the **reward token**. Copy its address and note it down.
+4. Select Contract **NFTReward**.
+5. In the box next to **Deploy**, paste the NFT address, a comma, then the reward token address: `nftAddress,rewardAddress`.
+6. Click **Deploy**. A green tick shows in the terminal.
+7. Under **Deployed Contracts**, expand **NFTREWARD**.
+8. Click the copy icon next to **NFTREWARD** to copy its address.
+
+Remix shows the newest contract on top, so use the addresses you noted to know which is which.
+
+## Check output
+
+1. Click **nft**. Output: the MyNFT address.
+2. Click **rewardToken**. Output: the MyToken address.
+3. Click **rewardAmount**. Output: `10000000000000000000`.
+4. In **MYTOKEN**, open **transfer**. Paste the NFTReward address as `to` and type `100000000000000000000` (100 tokens) as `amount`. Click **transact**. This funds the rewards. A green tick shows.
+5. In **MYNFT**, open **approve**. Paste the NFTReward address as `to` and type `0` as `tokenId`. Click **transact**. A green tick shows.
+6. In **NFTREWARD**, open **stake**. Type `0` and click **transact**. A green tick shows.
+7. In **staker**, type `0` and click it. Output: your Account 1 address.
+8. In **MYNFT**, open **ownerOf**, type `0` and click it. Output: the NFTReward address.
+9. In **NFTREWARD**, open **withdraw**. Type `0` and click **transact**. A green tick shows.
+10. In **staker**, type `0` and click it. Output: `0x0000000000000000000000000000000000000000`. The record is cleared.
+11. In **MYNFT**, open **ownerOf**, type `0` and click it. Output: your Account 1 address. The NFT is back with you.
+12. In **MYTOKEN**, paste your Account 1 address in **balanceOf** and click it. Output: `910000000000000000000`. You had 1000, sent 100, and got 10 back as the reward.
+13. In **MYTOKEN**, paste the NFTReward address in **balanceOf** and click it. Output: `90000000000000000000`.
+14. In **withdraw**, type `0` again and click **transact**. The terminal shows a red cross with `Not staker`. This shows the check works, because the NFT is no longer staked.
+
+If you skip step 4, **withdraw** fails because the contract has no reward tokens to pay.
+
+This is Practical 31 plus a 10 token reward on withdraw.
+
+Want 33 next?

@@ -1,0 +1,63 @@
+**Practical 24. Write a Solidity program to implement token swapping in a liquidity pool.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+contract TokenSwap {
+    using SafeERC20 for IERC20;
+    IERC20 public tokenA;
+    IERC20 public tokenB;
+    constructor(address a, address b) {
+        require(a != b, "Same token");
+        tokenA = IERC20(a);
+        tokenB = IERC20(b);
+    }
+    function swapAforB(uint256 amountIn) public {
+        require(amountIn > 0, "Invalid amount");
+        uint256 reserveA = tokenA.balanceOf(address(this));
+        uint256 reserveB = tokenB.balanceOf(address(this));
+        require(reserveA > 0 && reserveB > 0, "Empty pool");
+        uint256 inputWithFee = amountIn * 997;
+        uint256 amountOut =
+            (inputWithFee * reserveB) /
+            (reserveA * 1000 + inputWithFee);
+        require(amountOut > 0, "Insufficient output");
+        require(amountOut < reserveB, "Insufficient reserve");
+        tokenA.safeTransferFrom(msg.sender, address(this), amountIn);
+        tokenB.safeTransfer(msg.sender, amountOut);
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs two tokens, so deploy Practical 1 (MyToken) twice. Deploy fresh ones so the numbers below match.
+
+1. Select Contract **MyToken** and click **Deploy**. This is **Token A**. Copy its address and note it down.
+2. Click **Deploy** again. This is **Token B**. Copy its address and note it down.
+3. Select Contract **TokenSwap**.
+4. In the box next to **Deploy**, paste the Token A address, a comma, then the Token B address: `tokenAAddress,tokenBAddress`.
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **TOKENSWAP**.
+7. Click the copy icon next to **TOKENSWAP** to copy its address.
+
+Remix shows the newest contract on top, so use the addresses you noted to know which MYTOKEN is which.
+
+## Check output
+
+1. Click **tokenA**. Output: the Token A address.
+2. Click **tokenB**. Output: the Token B address.
+3. In **Token A** (MYTOKEN), open **transfer**. Paste the TokenSwap address as `to` and type `100000000000000000000` (100 tokens) as `amount`. Click **transact**. A green tick shows. This fills the pool.
+4. In **Token B** (MYTOKEN), open **transfer**. Paste the TokenSwap address as `to` and type `200000000000000000000` (200 tokens) as `amount`. Click **transact**. A green tick shows.
+5. In **Token A**, open **approve**. Paste the TokenSwap address as `spender` and type `10000000000000000000` (10 tokens) as `amount`. Click **transact**. A green tick shows.
+6. In **TOKENSWAP**, open **swapAforB**. Type `10000000000000000000` and click **transact**. A green tick shows.
+7. In **Token A**, paste your Account 1 address in **balanceOf** and click it. Output: `890000000000000000000`. You paid 10 tokens.
+8. In **Token B**, paste your Account 1 address in **balanceOf** and click it. Output: `818132217877602982631`. You received about 18.13 tokens.
+9. In **Token A**, paste the TokenSwap address in **balanceOf** and click it. Output: `110000000000000000000`.
+10. In **Token B**, paste the TokenSwap address in **balanceOf** and click it. Output: `181867782122397017369`.
+11. In **swapAforB**, type `0` and click **transact**. The terminal shows a red cross with `Invalid amount`. This shows the check works.
+
+You get 18.13 tokens and not 20 because of the pricing formula. The pool price moves as you buy, and 0.3% is kept as a fee.
+

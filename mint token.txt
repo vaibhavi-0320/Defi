@@ -1,0 +1,35 @@
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+contract MintToken is ERC20 {
+    address public owner;
+    constructor() ERC20("MintToken", "MNT") {
+        owner = msg.sender;
+    }
+    function mint(address to, uint256 amount) public {
+        require(msg.sender == owner, "Only owner");
+        _mint(to, amount);
+    }
+}
+```
+
+## Steps to deploy
+
+1. Click the **Deploy & Run Transactions** icon.
+2. Set Environment to **Remix VM**.
+3. Select Contract **MintToken**.
+4. Click **Deploy**. A green tick shows in the terminal.
+5. Under **Deployed Contracts**, expand **MINTTOKEN**.
+
+## Check output
+
+1. Click **name**. Output: `MintToken`.
+2. Click **symbol**. Output: `MNT`.
+3. Click **owner**. Output: your account address.
+4. Click **totalSupply**. Output: `0` (no tokens are minted at deploy).
+5. Copy your address from the Account dropdown and paste it in the **mint** box as `to`.
+6. In `amount`, type `1000000000000000000000` (this is 1000 tokens).
+7. Click **transact**. A green tick shows in the terminal.
+8. Click **totalSupply** again. Output: `1000000000000000000000`.
+9. Paste your address in **balanceOf** and click it. Output: `1000000000000000000000`.

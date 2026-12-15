@@ -1,0 +1,60 @@
+**Practical 12. Write a Solidity program to distribute reward tokens to users who stake ERC-20 tokens.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+contract StakingReward {
+    using SafeERC20 for IERC20;
+    IERC20 public stakingToken;
+    IERC20 public rewardToken;
+    mapping(address => uint256) public staked;
+    mapping(address => bool) public claimed;
+    uint256 public rewardAmount = 10 * 10 ** 18;
+    constructor(address stakeToken, address rewardAddress) {
+        stakingToken = IERC20(stakeToken);
+        rewardToken = IERC20(rewardAddress);
+    }
+    function stake(uint256 amount) public {
+        require(amount > 0, "Invalid amount");
+        stakingToken.safeTransferFrom(msg.sender, address(this), amount);
+        staked[msg.sender] += amount;
+    }
+    function claimReward() public {
+        require(staked[msg.sender] > 0, "Not staking");
+        require(!claimed[msg.sender], "Already claimed");
+        claimed[msg.sender] = true;
+        rewardToken.safeTransfer(msg.sender, rewardAmount);
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs two tokens, so deploy Practical 1 (MyToken) twice.
+
+1. Select Contract **MyToken** and click **Deploy**. This is the **stake token**. Copy its address and note it down.
+2. Click **Deploy** again. This is the **reward token**. Copy its address and note it down.
+3. Select Contract **StakingReward**.
+4. In the box next to **Deploy**, paste the stake token address, a comma, then the reward token address: `stakeAddress,rewardAddress`.
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **STAKINGREWARD**.
+7. Click the copy icon next to **STAKINGREWARD** to copy its address.
+
+Remix shows the newest contract on top, so use the addresses you noted to know which MYTOKEN is which.
+
+## Check output
+
+1. Click **stakingToken**. Output: the stake token address.
+2. Click **rewardToken**. Output: the reward token address.
+3. Click **rewardAmount**. Output: `10000000000000000000`.
+4. In the **stake token** (MYTOKEN), open **approve**. Paste the StakingReward address as `spender` and type `100000000000000000000` as `amount`. Click **transact**. A green tick shows.
+5. In **STAKINGREWARD**, open **stake**. Type `100000000000000000000` and click **transact**. A green tick shows.
+6. Paste your Account 1 address in **staked** and click it. Output: `100000000000000000000`.
+7. In the **reward token** (MYTOKEN), open **transfer**. Paste the StakingReward address as `to` and type `100000000000000000000` as `amount`. Click **transact**. This funds the rewards. A green tick shows.
+8. In **STAKINGREWARD**, click **claimReward**. A green tick shows.
+9. Paste your Account 1 address in **claimed** and click it. Output: `true`.
+10. In the **reward token**, paste your Account 1 address in **balanceOf** and click it. Output: `910000000000000000000`.
+11. In the **reward token**, paste the StakingReward address in **balanceOf** and click it. Output: `90000000000000000000`.
+12. Click **claimReward** again. The terminal shows a red cross with `Already claimed`. This shows each user can claim only once.

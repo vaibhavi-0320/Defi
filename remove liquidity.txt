@@ -1,0 +1,84 @@
+**Practical 23. Write a Solidity program to allow users to remove liquidity from a pool.**
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+contract RemoveLiquidity {
+    using SafeERC20 for IERC20;
+    IERC20 public tokenA;
+    IERC20 public tokenB;
+    mapping(address => uint256) public shares;
+    uint256 public totalShares;
+    constructor(address a, address b) {
+        require(a != b, "Same token");
+        tokenA = IERC20(a);
+        tokenB = IERC20(b);
+    }
+    function addLiquidity(uint256 a, uint256 b) public {
+        require(a > 0 && b > 0, "Invalid amount");
+        uint256 reserveA = tokenA.balanceOf(address(this));
+        uint256 reserveB = tokenB.balanceOf(address(this));
+        uint256 share;
+        if (totalShares == 0) {
+            share = a + b;
+        } else {
+            require(reserveA > 0 && reserveB > 0, "Empty pool");
+            require(a * reserveB == b * reserveA, "Wrong ratio");
+            share = a * totalShares / reserveA;
+        }
+        require(share > 0, "No shares");
+        tokenA.safeTransferFrom(msg.sender, address(this), a);
+        tokenB.safeTransferFrom(msg.sender, address(this), b);
+        shares[msg.sender] += share;
+        totalShares += share;
+    }
+    function removeLiquidity(uint256 share) public {
+        require(share > 0, "Invalid amount");
+        require(shares[msg.sender] >= share, "Insufficient shares");
+        uint256 reserveA = tokenA.balanceOf(address(this));
+        uint256 reserveB = tokenB.balanceOf(address(this));
+        uint256 amountA = share * reserveA / totalShares;
+        uint256 amountB = share * reserveB / totalShares;
+        shares[msg.sender] -= share;
+        totalShares -= share;
+        tokenA.safeTransfer(msg.sender, amountA);
+        tokenB.safeTransfer(msg.sender, amountB);
+    }
+}
+```
+
+## Steps to deploy
+
+This contract needs two tokens, so deploy Practical 1 (MyToken) twice. Deploy fresh ones so the numbers below match.
+
+1. Select Contract **MyToken** and click **Deploy**. This is **Token A**. Copy its address and note it down.
+2. Click **Deploy** again. This is **Token B**. Copy its address and note it down.
+3. Select Contract **RemoveLiquidity**.
+4. In the box next to **Deploy**, paste the Token A address, a comma, then the Token B address: `tokenAAddress,tokenBAddress`.
+5. Click **Deploy**. A green tick shows in the terminal.
+6. Under **Deployed Contracts**, expand **REMOVELIQUIDITY**.
+7. Click the copy icon next to **REMOVELIQUIDITY** to copy its address.
+
+Remix shows the newest contract on top, so use the addresses you noted to know which MYTOKEN is which.
+
+## Check output
+
+1. Click **tokenA**. Output: the Token A address.
+2. Click **tokenB**. Output: the Token B address.
+3. Click **totalShares**. Output: `0`.
+4. In **Token A** (MYTOKEN), open **approve**. Paste the RemoveLiquidity address as `spender` and type `100000000000000000000` (100 tokens) as `amount`. Click **transact**. A green tick shows.
+5. In **Token B** (MYTOKEN), open **approve**. Paste the RemoveLiquidity address as `spender` and type `200000000000000000000` (200 tokens) as `amount`. Click **transact**. A green tick shows.
+6. In **REMOVELIQUIDITY**, open **addLiquidity**. Type `100000000000000000000` as `a` and `200000000000000000000` as `b`. Click **transact**. A green tick shows.
+7. Paste your Account 1 address in **shares** and click it. Output: `300000000000000000000`. The first deposit gives shares equal to a + b.
+8. Click **totalShares**. Output: `300000000000000000000`.
+9. In **removeLiquidity**, type `150000000000000000000` (half the shares) and click **transact**. A green tick shows.
+10. Click **shares** with your Account 1 address. Output: `150000000000000000000`.
+11. In **Token A**, paste your Account 1 address in **balanceOf** and click it. Output: `950000000000000000000`. You got 50 back.
+12. In **Token B**, paste your Account 1 address in **balanceOf** and click it. Output: `900000000000000000000`. You got 100 back.
+13. In **Token A**, paste the RemoveLiquidity address in **balanceOf** and click it. Output: `50000000000000000000`. This is what is left in the pool.
+14. In **removeLiquidity**, type `500000000000000000000` and click **transact**. The terminal shows a red cross with `Insufficient shares`. This shows the check works.
+15. In **addLiquidity**, type `10000000000000000000` as `a` and `10000000000000000000` as `b`, then click **transact**. The terminal shows a red cross with `Wrong ratio`. The pool holds tokens in a 1 to 2 ratio, so a 1 to 1 deposit is rejected.
+
+Want 24 next?
